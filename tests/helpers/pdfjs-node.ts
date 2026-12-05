@@ -70,7 +70,7 @@ export async function allText(bytes: Uint8Array, password?: string): Promise<str
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i);
     const tc = await page.getTextContent();
-    for (const it of tc.items) if ('str' in it) out += it.str + (it.hasEOL ? '\n' : ' ');
+    for (const it of tc.items) if ('str' in it) out += it.str + (it.hasEOL ? '\n' : '');
     out += '\n';
   }
   await doc.loadingTask.destroy();

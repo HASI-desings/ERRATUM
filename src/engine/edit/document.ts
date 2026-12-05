@@ -158,8 +158,10 @@ export class EditableDocument {
     const pt = st.text;
     if (start < 0 || end > pt.text.length || start > end) throw new Error('Replacement range is outside the page text.');
 
+    // Cover-mode runs cannot shift the glyphs left behind, so they are replaced whole.
+    const coverish = this.needsCover(st, start, end);
     // 1. Minimal diff: keep unchanged leading/trailing glyphs byte-for-byte.
-    if (req.minimalDiff !== false) {
+    if (req.minimalDiff !== false && !coverish) {
       const old = pt.text.slice(start, end);
       let p = 0;
       while (p < old.length && p < text.length && old[p] === text[p]) p++;
@@ -237,6 +239,24 @@ export class EditableDocument {
     return { ...r, style };
   }
 
+  /** Quick check: would this range be edited by cover + redraw rather than rewriting? */
+  private needsCover(st: PageState, start: number, end: number): boolean {
+    const gs: Glyph[] = [];
+    for (let i = start; i < end; i++) {
+      const gi = st.text.charGlyph[i];
+      if (gi >= 0) gs.push(st.content.glyphs[gi]);
+    }
+    if (!gs.length) return false;
+    if (new Set(gs.map((g) => g.stream)).size > 1) return true;
+    if (gs.every((g) => g.Tr === 3 || g.Tr === 7)) return true;
+    if (gs.some((g) => !st.content.showOps[g.op].fontRes)) return true;
+    const first = gs[0];
+    if (!first.inForm) return false;
+    const key = st.content.streams[first.stream].formKey ?? '';
+    const used = st.content.formUse.get(key) ?? 0;
+    return !(used === 1 && (this.formCount(key) <= 1 || st.content.formNames.has(key)));
+  }
+
   /* ------------------------------------------------------------------ */
 
   private cloneFormForPage(pageIndex: number, key: string, name: string): void {
@@ -276,9 +296,15 @@ export class EditableDocument {
       }
     }
     const node = this.page(pageIndex).node;
-    // normalize() gives the page its own Resources/Font dicts when inherited.
-    node.normalize();
-    return node.Resources() as PDFDict;
+    const own = node.get(PDFName.of('Resources'));
+    let res = own ? this.doc.context.lookup(own) : undefined;
+    if (!(res instanceof PDFDict)) {
+      // Inherited (or missing): give the page its own copy.
+      const inherited = node.Resources();
+      res = inherited ? inherited.clone(this.doc.context) : this.doc.context.obj({});
+      node.set(PDFName.of('Resources'), res);
+    }
+    return res as PDFDict;
   }
 
   private addFontResource(res: PDFDict, ref: PDFRef, wanted: string): string {

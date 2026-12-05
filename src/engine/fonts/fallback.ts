@@ -7,6 +7,7 @@ import fontkit from '@pdf-lib/fontkit';
 import type { PDFDocument, PDFFont, PDFRef } from 'pdf-lib';
 import { refKey } from '../pdf/objects';
 import { faceFile, type CatalogFace } from './catalog';
+import { woffToSfnt } from './woff';
 import type { DecodedCode, FontMetrics, TextFont } from './pdffont';
 
 export interface FontLoader {
@@ -25,10 +26,11 @@ export function setFontLoader(l: FontLoader): void {
 }
 
 const byteCache = new Map<string, Promise<Uint8Array>>();
+/** Loads a bundled face as plain TrueType bytes. */
 export function loadFontBytes(file: string): Promise<Uint8Array> {
   let p = byteCache.get(file);
   if (!p) {
-    p = loader(file);
+    p = loader(file).then(woffToSfnt);
     byteCache.set(file, p);
     p.catch(() => byteCache.delete(file));
   }

@@ -6,11 +6,12 @@ import { PDFDocument as CantooDocument } from '@cantoo/pdf-lib';
 import { createCanvas } from '@napi-rs/canvas';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { cmyk, degrees, grayscale, PDFDocument, PDFName, PDFString, rgb, StandardFonts } from 'pdf-lib';
+import { cmyk, degrees, grayscale, PDFDict, PDFDocument, PDFName, PDFString, rgb, StandardFonts } from 'pdf-lib';
 import { openPdf } from '../helpers/pdfjs-node';
+import { woffToSfnt } from '../../src/engine/fonts/woff';
 
 const root = join(import.meta.dirname, '..', '..');
-const fontFile = (f: string) => readFile(join(root, 'public', 'vendor', 'fonts', f));
+const fontFile = async (f: string) => woffToSfnt(new Uint8Array(await readFile(join(root, 'public', 'vendor', 'fonts', f))));
 
 export const PASSWORD = 'erratum';
 
@@ -99,11 +100,15 @@ export async function subsetPdf(): Promise<Uint8Array> {
   page.drawText('Total: 1200 units shipped', { x: 72, y: 700, size: 14, font: f });
   page.drawText('Signed by the auditor', { x: 72, y: 676, size: 14, font: f });
   // Rename the font so name matching cannot help: metrics must pick the fallback.
-  const fontDict = doc.context.lookup(f.ref);
-  if (fontDict && 'set' in fontDict) {
-    (fontDict as unknown as { set(k: PDFName, v: PDFName): void }).set(PDFName.of('BaseFont'), PDFName.of('ABCDEF+MysterySerif'));
+  const saved = await PDFDocument.load(await doc.save());
+  const ctx = saved.context;
+  for (const [, obj] of ctx.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFDict)) continue;
+    const t = obj.get(PDFName.of('Type'));
+    if (t === PDFName.of('Font')) obj.set(PDFName.of('BaseFont'), PDFName.of('ABCDEF+MysterySerif'));
+    if (t === PDFName.of('FontDescriptor')) obj.set(PDFName.of('FontName'), PDFName.of('ABCDEF+MysterySerif'));
   }
-  return doc.save();
+  return saved.save();
 }
 
 /** LaTeX-style text: no space glyphs, words separated by TJ kerning. */
