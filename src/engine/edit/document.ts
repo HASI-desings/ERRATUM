@@ -21,7 +21,12 @@ export interface ReplaceRequest {
   end: number;
   text: string;
   /** Colours sampled from the rendered page around/inside the run (for cover modes). */
-  sample?: { bg: RGB; ink?: RGB };
+  sample?: {
+    bg: RGB;
+    ink?: RGB;
+    /** Type measured from the pixels of a scanned word (user units). */
+    type?: { serif: boolean; bold: boolean; xHeight?: number; capHeight?: number };
+  };
   /** Trim the unchanged prefix/suffix so untouched glyphs keep their exact bytes. Default true. */
   minimalDiff?: boolean;
 }
@@ -650,7 +655,15 @@ export class EditableDocument {
     let orig: TextFont = first.font;
     let face: CatalogFace | undefined;
     const allowOriginal = !invisible;
-    if (invisible) face = defaultFace(false, false);
+    let drawSize = first.size;
+    if (invisible) {
+      const t = req.sample?.type;
+      face = defaultFace(t?.serif ?? false, t?.bold ?? false);
+      // Size the face so its x-height (or cap height) matches the scanned letters.
+      if (t?.xHeight && t.xHeight > 0.5) drawSize = t.xHeight / face.xHeight;
+      else if (t?.capHeight && t.capHeight > 0.5) drawSize = t.capHeight / face.capHeight;
+      if (!(drawSize > 1 && drawSize < 400)) drawSize = first.size;
+    }
     if (allowOriginal) orig = this.prepareOriginal(orig, text);
     const built = await buildSegments(text, orig, this.fallbacks, { forceFace: face, allowOriginal });
 
@@ -663,7 +676,7 @@ export class EditableDocument {
     const tmCtm: Matrix = mul(invert([first.size * first.Th, 0, 0, first.size, 0, first.Ts]), first.trm);
     const xScale = Math.hypot(tmCtm[0], tmCtm[1]) || 1;
     const styleP = invisible
-      ? { size: first.size, Tc: 0, Tw: 0, Th: 1 }
+      ? { size: drawSize, Tc: 0, Tw: 0, Th: 1 }
       : { size: first.size, Tc: first.Tc, Tw: first.Tw, Th: first.Th };
     const fit = this.fit(built, styleP, xScale, oldAdvance, free);
 
@@ -709,8 +722,8 @@ export class EditableDocument {
       w.raw(fillColorOps(ink, csNames));
       w.raw(`${fmtNum(styleP.Tc)} Tc ${fmtNum(styleP.Tw)} Tw ${fmtNum(styleP.Th * 100)} Tz ${fmtNum(invisible ? 0 : first.Ts)} Ts 0 Tr`);
       w.raw(`${tmCtm.map(fmtNum).join(' ')} Tm`);
-      w.raw(fontCmd(startRes, first.size));
-      this.emitInsertion(w, built, startRes, first.size, fit.k, fit.tracking, fbRes);
+      w.raw(fontCmd(startRes, styleP.size));
+      this.emitInsertion(w, built, startRes, styleP.size, fit.k, fit.tracking, fbRes);
       w.raw('ET Q');
     }
     parts.push(w.text());
