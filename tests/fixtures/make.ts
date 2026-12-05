@@ -208,3 +208,68 @@ export async function setTitle(bytes: Uint8Array, title: string): Promise<Uint8A
   d.setSubject(PDFString.of(title).asString());
   return d.save();
 }
+
+/** A realistic, typeset multi-page letter (subset-embedded serif and sans) used for e2e runs and screenshots. */
+export async function showcasePdf(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  doc.setTitle('Harbour & Vale — Annual letter');
+  const serif = await doc.embedFont(await fontFile('source-serif-4-latin-400-normal.woff'), { subset: true });
+  const serifIt = await doc.embedFont(await fontFile('source-serif-4-latin-400-italic.woff'), { subset: true });
+  const sans = await doc.embedFont(await fontFile('inter-latin-500-normal.woff'), { subset: true });
+  const sansB = await doc.embedFont(await fontFile('inter-latin-700-normal.woff'), { subset: true });
+  const ink = rgb(0.09, 0.09, 0.1);
+  const muted = rgb(0.42, 0.4, 0.37);
+  const accent = rgb(0.13, 0.27, 0.42);
+  const paras = [
+    'Dear shareholders, this was the year our small press grew into a studio. We published eleven titles, opened the Lisbon reading room and, for the first time, sold more books abroad than at home.',
+    'Revenue rose to 4.2 million euros, an increase of 18 percent on the previous year. Margins held steady because we kept printing close to our readers, in Porto and in Leeds.',
+    'We are grateful to every author who trusted us with a manuscript, and to the booksellers who hand-sold our list. The second half of the year belonged to translation: six of our titles now appear in Spanish.',
+    'Next year we will open a second studio in Valencia, double the translation fund and keep every edition in print. We will also publish our first illustrated series for young readers.',
+  ];
+  const wrap = (text: string, size: number, width: number, font: typeof serif) => {
+    const words = text.split(' ');
+    const lines: string[] = [];
+    let cur = '';
+    for (const w of words) {
+      const t = cur ? `${cur} ${w}` : w;
+      if (font.widthOfTextAtSize(t, size) > width && cur) {
+        lines.push(cur);
+        cur = w;
+      } else cur = t;
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  };
+  for (let p = 0; p < 3; p++) {
+    const page = doc.addPage([595, 842]);
+    page.drawText('HARBOUR & VALE', { x: 64, y: 780, size: 10, font: sansB, color: accent });
+    page.drawText(`Annual letter · ${p + 1} of 3`, { x: 400, y: 780, size: 9, font: sans, color: muted });
+    page.drawLine({ start: { x: 64, y: 768 }, end: { x: 531, y: 768 }, thickness: 0.6, color: muted });
+    let y = 712;
+    if (p === 0) {
+      page.drawText('A year of quiet growth', { x: 64, y, size: 30, font: serif, color: ink });
+      y -= 26;
+      page.drawText('Letter from the publisher, March 2026', { x: 64, y, size: 12, font: serifIt, color: muted });
+      y -= 40;
+    } else {
+      page.drawText(p === 1 ? 'What we published' : 'What comes next', { x: 64, y, size: 20, font: serif, color: ink });
+      y -= 34;
+    }
+    for (const para of p === 0 ? paras : paras.slice().reverse()) {
+      for (const line of wrap(para, 11.5, 467, serif)) {
+        page.drawText(line, { x: 64, y, size: 11.5, font: serif, color: ink, lineHeight: 17 });
+        y -= 17;
+      }
+      y -= 11;
+    }
+    page.drawText('Revenue', { x: 64, y: y - 10, size: 9, font: sansB, color: accent });
+    page.drawText('4.2 million euros', { x: 64, y: y - 28, size: 16, font: serif, color: ink });
+    page.drawText('Titles', { x: 230, y: y - 10, size: 9, font: sansB, color: accent });
+    page.drawText('eleven', { x: 230, y: y - 28, size: 16, font: serif, color: ink });
+    page.drawText('Translations', { x: 380, y: y - 10, size: 9, font: sansB, color: accent });
+    page.drawText('six languages', { x: 380, y: y - 28, size: 16, font: serif, color: ink });
+    page.drawText('Harbour & Vale Press · Rua das Flores 12, Porto', { x: 64, y: 60, size: 8.5, font: sans, color: muted });
+  }
+  return doc.save();
+}

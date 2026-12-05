@@ -14,7 +14,8 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "test:e2e": "playwright test --trace off"
+    "test:e2e": "npm run fixtures && playwright test --trace off",
+    "fixtures": "vitest run --config vitest.fixtures.config.ts"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",

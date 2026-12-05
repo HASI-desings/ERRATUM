@@ -244,6 +244,11 @@ export class EditableDocument {
     return { ...r, style };
   }
 
+  /** Whether replacing this range would use cover + redraw (and so needs sampled colours). */
+  coverNeeded(pageIndex: number, start: number, end: number): boolean {
+    return this.needsCover(this.state(pageIndex), start, end);
+  }
+
   /** Quick check: would this range be edited by cover + redraw rather than rewriting? */
   private needsCover(st: PageState, start: number, end: number): boolean {
     const gs: Glyph[] = [];

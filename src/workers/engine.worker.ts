@@ -38,6 +38,7 @@ const handlers: Handlers = {
   pageText: ({ page }) => need().pageText(page),
   hitTest: ({ page, x, y, unit }) => need().hitTest(page, x, y, unit),
   styleAt: ({ page, start }) => need().styleAt(page, start),
+  needsSample: ({ page, ranges }) => need().needsSample(page, ranges),
   rangeQuads: ({ page, start, end }) => need().rangeQuads(page, start, end),
   async find({ query, opts, pages }, id) {
     const s = need();

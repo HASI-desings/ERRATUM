@@ -204,6 +204,11 @@ export class EditorSession {
     return matchInfo(page, 0, st.text, glyphs, s, e);
   }
 
+  /** For each range, whether its replacement needs colours sampled from the rendered page. */
+  needsSample(page: number, ranges: { start: number; end: number }[]): boolean[] {
+    return ranges.map((r) => this.work.coverNeeded(page, r.start, r.end));
+  }
+
   styleAt(page: number, start: number): ReturnType<EditableDocument['styleOf']> | null {
     const st = this.work.state(page);
     for (let c = start; c < st.text.charGlyph.length; c++) {

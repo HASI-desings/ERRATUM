@@ -23,6 +23,7 @@ export interface Api {
   pageText: [{ page: number }, PageTextInfo];
   hitTest: [{ page: number; x: number; y: number; unit: 'word' | 'line' }, MatchInfo | null];
   styleAt: [{ page: number; start: number }, RunStyle | null];
+  needsSample: [{ page: number; ranges: { start: number; end: number }[] }, boolean[]];
   rangeQuads: [{ page: number; start: number; end: number }, number[][]];
   find: [{ query: string; opts: FindOptions; pages?: number[] }, { total: number; cancelled: boolean }];
   replace: [{ items: ReplaceItem[]; label: string }, { results: ReplaceResult[]; pages: number[]; history: HistoryState }];
