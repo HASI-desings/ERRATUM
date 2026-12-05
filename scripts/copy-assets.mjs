@@ -35,7 +35,7 @@ for (const fam of families) {
 // OCR: worker, wasm core and English language data, all lazily fetched at runtime.
 cpSync(nm('tesseract.js', 'dist', 'worker.min.js'), out('tesseract', 'worker.min.js'));
 for (const f of readdirSync(nm('tesseract.js-core'))) {
-  if (/^tesseract-core.*\.(js|wasm)$/.test(f)) cpSync(nm('tesseract.js-core', f), out('tesseract', f));
+  if (/^tesseract-core(-simd|-relaxedsimd)?-lstm\.wasm\.js$/.test(f)) cpSync(nm('tesseract.js-core', f), out('tesseract', f));
 }
 const engDir = nm('@tesseract.js-data', 'eng', '4.0.0_best_int');
 cpSync(join(engDir, 'eng.traineddata.gz'), out('tesseract', 'eng.traineddata.gz'));
