@@ -123,11 +123,13 @@ export function Viewer() {
     if (list[0]) setZoom(list[0]);
   };
 
+  // Highlights belong to the find bar: closing it clears the marks from the pages.
   const byPage = useMemo(() => {
     const m = new Map<number, MatchInfo[]>();
+    if (!s.findOpen) return m;
     for (const x of s.find.matches) m.set(x.page, [...(m.get(x.page) ?? []), x]);
     return m;
-  }, [s.find.matches]);
+  }, [s.find.matches, s.findOpen]);
 
   return (
     <div className="viewer" ref={scroller} onClick={() => s.editing && editor.cancelEdit()}>
@@ -141,7 +143,7 @@ export function Viewer() {
             rev={s.revs[i] ?? 0}
             mounted={near.has(i)}
             matches={byPage.get(i)}
-            active={active && active.page === i ? active : undefined}
+            active={s.findOpen && active && active.page === i ? active : undefined}
             focusTick={focusTick}
             editing={s.editing && s.editing.match.page === i ? s.editing : null}
             strikes={s.strikes}

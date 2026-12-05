@@ -68,7 +68,7 @@ export function FindBar({ onReplaceAll, focusSignal }: { onReplaceAll: (replacem
           />
           <div className="tail">
             {hasQuery && (
-              <span className={`count mono ${n ? 'hit' : ''}`} aria-live="polite" data-testid="match-count">
+              <span className={`count mono ${n ? 'hit' : ''}`} aria-live="polite" data-testid="match-count" data-query={f.query} data-running={String(f.running)}>
                 {n ? `${f.active + 1} / ${n}` : f.running ? '…' : 'none'}
                 {f.running && <span className="scan" style={{ ['--p' as string]: `${pct}%` }} aria-label={`Searched ${pct}%`} />}
               </span>

@@ -1348,3 +1348,84 @@ kbd {
     stroke-dashoffset: 0;
   }
 }
+
+/* ------------------------------------------------------------ phones */
+@media (max-width: 560px) {
+  .topbar {
+    gap: 0;
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+  .topbar .btn {
+    --h: 36px;
+  }
+  .topbar .btn-icon {
+    width: 34px;
+  }
+  .topbar .btn-primary {
+    padding: 0 10px;
+  }
+  .topbar .sep {
+    display: none;
+  }
+  .topbar .brand {
+    padding-right: 2px;
+  }
+  .topbar .doc-name {
+    max-width: 30vw;
+  }
+  .edits-badge {
+    display: none;
+  }
+  .findbar-inner {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .findbar-inner .field-replace,
+  .find-actions {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .find-actions {
+    justify-content: flex-end;
+  }
+  .find-actions .btn-quiet {
+    margin-left: auto;
+    order: -1;
+  }
+  .find-opts {
+    padding-left: 0;
+  }
+  .hero .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+  .hero .lede {
+    font-size: 17px;
+  }
+  .hero .promises {
+    font-size: 13px;
+    margin-top: 20px;
+  }
+  .drop {
+    padding: 32px 20px 26px;
+  }
+  .drop .margin-note {
+    display: none;
+  }
+  .drop::before {
+    left: 26px;
+  }
+  .pages {
+    gap: 22px;
+    padding: 14px 10px calc(96px + env(safe-area-inset-bottom));
+  }
+  .dock .page-indicator {
+    display: none;
+  }
+  .sheet-head h2 {
+    font-size: 23px;
+  }
+}
