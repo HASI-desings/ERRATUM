@@ -1,18 +1,23 @@
 /**
- * The Erratum mark: a slab-serif “e” on a proof slip, struck through in
- * correction red, with a delete pigtail in the margin.
+ * The Erratum mark: an editorial serif “e” (Newsreader) struck through in
+ * correction red, the stroke ending in a proofreader's delete loop.
  */
+const E_PATH =
+  'M513 913Q632 913 714 864Q796 815 842 720.5Q888 626 898 490L302 490Q304 385 342 311Q381 233 454.5 193.5Q528 154 629 154Q674 154 714.5 162Q755 170 794 187Q833 204 872 230L898 175Q839 113 778 68.5Q717 24 651 0Q585 -24 512 -24Q379 -24 279 34Q179 92 123.5 195Q68 298 68 431Q68 566 120.5 675.5Q173 785 272.5 849Q372 913 513 913ZM306 583L654 597Q648 654 635 695Q616 752 581 780.5Q546 809 494 809Q437 809 393.5 778Q350 747 326 680Q312 639 306 583Z';
+
 export function LogoMark({ size = 32, title }: { size?: number; title?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
       <rect x="2" y="2" width="60" height="60" rx="14" fill="var(--logo-tile, #141414)" />
+      <path d={E_PATH} transform="translate(12.15 49.89) scale(0.038 -0.038)" fill="var(--logo-ink, #F4F0E8)" />
       <path
-        d="M31.5 17.5c-8.6 0-14.5 6.3-14.5 14.9 0 8.8 5.9 14.6 14.7 14.6 5.6 0 9.9-2.4 12.4-6.6l-3.1-1.9c-2 2.9-4.9 4.4-8.8 4.4-5.7 0-9.6-3.9-10-10.1h22.7c.1-.6.1-1.3.1-1.9 0-8-5.2-13.4-13.5-13.4Zm-9.2 11.9c.6-5 4.1-8.4 9-8.4 4.8 0 7.7 3.3 7.9 8.4H22.3Z"
-        fill="var(--logo-ink, #F4F0E8)"
-        fillRule="evenodd"
+        d="M10.5 43.5 L45.5 26.5 C51.5 23.6 55.6 18.4 52.6 14.6 C49.8 11 44.2 13.8 46.4 17.6 C48.2 20.6 52.6 20.4 56 18"
+        stroke="#E2402B"
+        strokeWidth="3.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
       />
-      <path d="M12 41.5 52.5 24" stroke="#E2402B" strokeWidth="4.2" strokeLinecap="round" />
-      <path d="M47 13.5c2.6-2.4 6.6-1.4 6.6 1.8 0 2.9-3.9 3.6-4.7 1.2-.7-2.2 2.2-3.9 4.4-2.5" stroke="#E2402B" strokeWidth="2.2" strokeLinecap="round" fill="none" />
     </svg>
   );
 }

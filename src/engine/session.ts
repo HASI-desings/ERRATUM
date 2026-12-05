@@ -12,6 +12,7 @@ import type { Glyph, RGB } from './model/types';
 export class PasswordError extends Error {
   constructor(readonly reason: 'needed' | 'incorrect') {
     super(reason === 'needed' ? 'This PDF is protected with a password.' : 'That password is not right.');
+    this.name = 'PasswordError';
   }
 }
 

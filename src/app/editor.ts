@@ -204,7 +204,7 @@ export class Editor {
       void this.remember(bytes, name, doc);
     } catch (err) {
       if (seq !== this.openSeq) return;
-      if (err instanceof EngineError && err.kind === 'PasswordError') {
+      if (err instanceof EngineError && (err.reason === 'needed' || err.reason === 'incorrect')) {
         this.set({ phase: { kind: 'password', name, incorrect: err.reason === 'incorrect' } });
         return;
       }
@@ -511,7 +511,9 @@ export class Editor {
   private report(results: ReplaceResult[]) {
     const overflow = results.filter((r) => r.fit === 'overflow');
     const fitted = results.filter((r) => r.fit === 'condensed' || r.fit === 'scaled');
-    const faces = [...new Set(results.filter((r) => r.fallbackChars).map((r) => r.fallbackFace ?? 'a matching face'))];
+    const scanned = results.filter((r) => r.coverReason?.startsWith('Invisible'));
+    const borrowed = results.filter((r) => r.fallbackChars && !r.coverReason?.startsWith('Invisible'));
+    const faces = [...new Set(borrowed.map((r) => r.fallbackFace ?? 'a matching face'))];
     if (overflow.length) {
       this.toast('warn', overflow.length === 1 ? 'The new text is wider than the space it had' : `${overflow.length} edits are wider than the space they had`, overflow[0].warning);
     } else if (fitted.length) {
@@ -520,8 +522,11 @@ export class Editor {
       this.toast('info', fitted.length === 1 ? `Fitted: ${how}` : `${fitted.length} edits fitted to their line`, 'So the line keeps its original length.');
     }
     if (faces.length) {
-      const chars = [...new Set(results.map((r) => r.fallbackChars).join(''))].join('');
+      const chars = [...new Set(borrowed.map((r) => r.fallbackChars).join(''))].join('');
       this.toast('info', `Borrowed ${chars.length === 1 ? `“${chars}”` : `${chars.length} letters`} from ${faces.join(', ')}`, 'The original font did not include them; the closest match was scaled to fit.');
+    }
+    if (scanned.length) {
+      this.toast('info', 'Redrawn to match the scan', `Set in ${scanned[0].fallbackFace ?? 'a matching face'}, sized to the scanned letters, on the sampled paper colour.`);
     }
   }
 

@@ -3,7 +3,7 @@
  * text and apply replacements that are indistinguishable from the original.
  */
 import { PDFDict, PDFDocument, PDFName, PDFRawStream, PDFRef, PDFStream, type PDFPage } from 'pdf-lib';
-import { defaultFace, type CatalogFace } from '../fonts/catalog';
+import { defaultFace, faceFile, matchFace, type CatalogFace } from '../fonts/catalog';
 import { FallbackFonts, type FallbackFont } from '../fonts/fallback';
 import { PdfFont, type TextFont } from '../fonts/pdffont';
 import { fmtNum, latin1 } from '../pdf/lexer';
@@ -48,6 +48,10 @@ export interface RunStyle {
   baseline: [number, number];
   direction: [number, number];
   subset: boolean;
+  /** Closest bundled face (file name under vendor/fonts), for on-screen previews of the run. */
+  previewFace: string;
+  weight: number;
+  italic: boolean;
 }
 
 export interface ReplaceResult {
@@ -149,6 +153,7 @@ export class EditableDocument {
       baseline: [g.x, g.y],
       direction: [g.dx, g.dy],
       subset: g.font.isSubset,
+      ...previewFaceOf(g),
     };
   }
 
@@ -888,3 +893,7 @@ function inQuad(q: number[], x: number, y: number): boolean {
   return true;
 }
 
+function previewFaceOf(g: Glyph): { previewFace: string; weight: number; italic: boolean } {
+  const { face } = matchFace(g.font.baseFont, g.font.metrics);
+  return { previewFace: faceFile(face, false), weight: face.weight, italic: face.italic };
+}

@@ -4,6 +4,26 @@ import type { RunStyle } from '../../engine';
 import type { EditTarget } from '../editor';
 import { IconCheck } from './Icons';
 
+const loaded = new Map<string, Promise<string | null>>();
+
+/** Loads the bundled face closest to the run's font so the editor types in (nearly) the same letters. */
+function loadPreviewFace(file: string, weight: number, italic: boolean): Promise<string | null> {
+  let p = loaded.get(file);
+  if (!p) {
+    const family = `erratum-${file.replace(/\W/g, '-')}`;
+    const face = new FontFace(family, `url(${import.meta.env.BASE_URL}vendor/fonts/${file})`, { weight: String(weight), style: italic ? 'italic' : 'normal' });
+    p = face
+      .load()
+      .then((f) => {
+        document.fonts.add(f);
+        return family;
+      })
+      .catch(() => null);
+    loaded.set(file, p);
+  }
+  return p;
+}
+
 function cssFamily(style: RunStyle | null): string {
   const f = `${style?.family ?? ''} ${style?.fontName ?? ''}`.toLowerCase();
   if (/courier|mono|consol|cousine/.test(f)) return 'var(--mono)';
@@ -12,6 +32,7 @@ function cssFamily(style: RunStyle | null): string {
 }
 
 function weightOf(style: RunStyle | null): number {
+  if (style?.weight) return style.weight;
   const f = `${style?.family ?? ''} ${style?.fontName ?? ''}`.toLowerCase();
   if (/black|heavy/.test(f)) return 800;
   if (/bold|semibold|demi/.test(f)) return 700;
@@ -47,9 +68,18 @@ export function InlineEditor({
   const [w, setW] = useState(box.width);
   const style = target.style;
   const fontPx = Math.max(11, (style?.fontSize ?? target.match.fontSize) * scale);
-  const family = cssFamily(style);
+  const [face, setFace] = useState<string | null>(null);
+  useEffect(() => {
+    if (!style?.previewFace) return;
+    let live = true;
+    void loadPreviewFace(style.previewFace, style.weight, style.italic).then((f) => live && setFace(f));
+    return () => {
+      live = false;
+    };
+  }, [style]);
+  const family = face ? `'${face}', ${cssFamily(style)}` : cssFamily(style);
   const color = style ? `#${hex(style.color[0])}${hex(style.color[1])}${hex(style.color[2])}` : '#141414';
-  const italic = /italic|oblique/i.test(style?.fontName ?? '');
+  const italic = style ? style.italic || /italic|oblique/i.test(style.fontName) : false;
 
   useEffect(() => {
     const el = input.current;
@@ -60,7 +90,7 @@ export function InlineEditor({
 
   useLayoutEffect(() => {
     if (measure.current) setW(Math.max(box.width, measure.current.offsetWidth + 14));
-  }, [value, box.width]);
+  }, [value, box.width, face]);
 
   const done = () => onCommit(value);
   const h = Math.max(box.height, fontPx * 1.35);
